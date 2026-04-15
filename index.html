@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Midnight Circuit - Glow Trail Engine</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial;
+  background: #000;
+  color: white;
+}
+/* BOOT SCREEN */
+#bootScreen {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  z-index: 99999;
+  color: red;
+  text-shadow: 0 0 15px red;
+  font-family: Arial;
+}
+
+/* TEXT */
+.bootText {
+  text-align: center;
+}
+
+.bootText h1 {
+  margin: 0;
+  font-size: 28px;
+}
+
+.bootText p {
+  margin: 8px 0;
+  opacity: 0.8;
+}
+
+/* BAR CONTAINER */
+.bootBar {
+  width: 220px;
+  height: 6px;
+  background: rgba(255,0,0,0.2);
+  border-radius: 20px;
+  margin-top: 10px;
+  overflow: hidden;
+  box-shadow: 0 0 10px red;
+}
+
+/* FILL */
+.bootFill {
+  height: 100%;
+  width: 0%;
+  background: red;
+  box-shadow: 0 0 15px red;
+  transition: width 0.2s linear;
+}
+
+/* HEADER */
+.topbar {
+  text-align: center;
+  padding: 15px;
+  border-bottom: 1px solid rgba(255,0,0,0.3);
+}
+
+.topbar h1 {
+  color: red;
+  margin: 0;
+  text-shadow: 0 0 15px red;
+}
+
+.topbar p {
+  margin: 6px 0 0;
+  opacity: 0.7;
+}
+
+/* UPLOAD */
+.upload {
+  margin: 15px;
+  padding: 15px;
+  border: 2px dashed red;
+  border-radius: 10px;
+  text-align: center;
+}
+
+/* SONG LIST */
+#songList {
+  list-style: none;
+  padding: 0;
+  margin: 10px;
+  margin-bottom: 140px;
+}
+
+#songList li {
+  padding: 10px;
+  margin: 5px;
+  background: rgba(255,0,0,0.1);
+  border-radius: 8px;
+  cursor: pointer;
+  border: 1px solid rgba(255,0,0,0.2);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#songList li.active {
+  background: rgba(255,0,0,0.3);
+  box-shadow: 0 0 10px red;
+}
+
+/* PLAYER */
+.player {
+  margin: 15px;
+  padding: 15px;
+  background: rgba(20,20,20,0.85);
+  border-radius: 12px;
+  border: 1px solid rgba(255,0,0,0.25);
+}
+
+/* CANVAS */
+#visualizer {
+  width: 100%;
+  height: 220px;
+  background: rgba(0, 0, 0, 0.05);
+  border-radius: 10px;
+  margin: 10px 0;
+  border: 1px solid rgba(255, 0, 0, 0.2);
+}
+
+/* PROGRESS BAR */
+.progressWrap {
+  width: 96%;
+  margin: 10px auto 0 auto;
+}
+
+#progress {
+  width: 100%;
+  appearance: none;
+  height: 6px;
+  border-radius: 20px;
+  background: rgba(255,0,0,0.2);
+  outline: none;
+  cursor: pointer;
+  box-shadow: 0 0 10px rgba(255,0,0,0.2);
+}
+
+#progress::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #000000;
+  box-shadow: 0 0 15px #000000;
+}
+
+/* TIME */
+.timeRow {
+  width: 96%;
+  margin: 8px auto 0 auto;
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+/* CONTROLS */
+.controls {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  margin-top: 14px;
+}
+
+.controls button {
+  width: 55px;
+  height: 55px;
+  border-radius: 50%;
+  border: none;
+  background: red;
+  color: black;
+  box-shadow: 0 0 12px red;
+  cursor: pointer;
+  font-size: 18px;
+  transition: 0.15s;
+}
+
+.controls button:hover {
+  transform: scale(1.55);
+}
+
+/* EXTRA CONTROL ROW */
+.extra-controls {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.extra-controls button {
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 14px;
+  border: none;
+  background: rgba(255,0,0,0.15);
+  color: white;
+  border: 1px solid rgba(255,0,0,0.3);
+  box-shadow: 0 0 8px rgba(255,0,0,0.25);
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.extra-controls button:hover {
+  transform: scale(1.20);
+}
+.extra-controls button {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* ACTIVE TOGGLE */
+.toggle-on {
+  background: rgba(255,0,0,0.35) !important;
+  box-shadow: 0 0 15px red !important;
+  border: 1px solid rgba(255,0,0,0.7) !important;
+}
+
+/* VOLUME */
+#volume {
+  width: 96%;
+  margin: 16px auto 0 auto;
+  display: block;
+}
+
+/* CLEAR BUTTON */
+.clear-btn {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: none;
+  background: rgba(255,0,0,0.15);
+  color: white;
+  border: 1px solid rgba(255,0,0,0.3);
+  cursor: pointer;
+}
+
+/* BOTTOM (Slim Mode) */
+.bottom {
+  position: fixed;
+  bottom: 0;
+  width: 100%;
+  background: rgba(5,5,5,0.95);
+  border-top: 2px solid red;
+
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  padding: 6px 12px;   /* reduced height */
+  box-sizing: border-box;
+
+  height: 48px;        /* forces slim bar */
+  z-index: 9999;
+}
+
+.volumeHud {
+  position: fixed;
+  bottom: 52px; /* sits above the bottom bar */
+  right: 12px;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  padding: 8px 12px;
+  border-radius: 12px;
+
+  background: rgba(255,0,0,0.08);
+  border: 1px solid rgba(255,0,0,0.25);
+  box-shadow: 0 0 12px rgba(255,0,0,0.25);
+
+  z-index: 9999;
+}
+
+#volPercent {
+  font-size: 12px;
+  opacity: 0.85;
+  color: white;
+  text-shadow: 0 0 10px red;
+  min-width: 42px;
+  text-align: right;
+}
+
+#cornerVolume {
+  width: 140px;
+  appearance: none;
+  height: 6px;
+  border-radius: 20px;
+  background: rgba(255,0,0,0.2);
+  outline: none;
+  cursor: pointer;
+  box-shadow: 0 0 10px rgba(255,0,0,0.2);
+}
+
+#cornerVolume::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: red;
+  box-shadow: 0 0 15px red;
+}
+
+.neonText {
+  color: red;
+  text-shadow: 0 0 10px red;
+  font-weight: bold;
+}
+
+.volBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(255,0,0,0.08);
+  border: 1px solid rgba(255,0,0,0.25);
+  box-shadow: 0 0 10px rgba(255,0,0,0.2);
+}
+
+#volPercent {
+  font-size: 12px;
+  opacity: 0.85;
+  color: white;
+  text-shadow: 0 0 10px red;
+}
+
+#cornerVolume {
+  width: 140px; /*Original 90px*/
+  height: 6px;
+  appearance: none;
+  border-radius: 20px;
+  background: rgba(255,0,0,0.2);
+  outline: none;
+  cursor: pointer;
+  box-shadow: 0 0 10px rgba(255,0,0,0.2);
+}
+
+#cornerVolume::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #000000;
+  box-shadow: 0 0 15px #000000;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="bootScreen">
+  <div class="bootText">
+    <h1>Midnight Circuit</h1>
+    <p id="bootLine">Initializing...</p>
+    <div id="bootProgress">0%</div>
+  </div>
+
+  <div class="bootBar">
+    <div class="bootFill" id="bootFill"></div>
+  </div>
+</div>
+
+<div class="topbar">
+  <h1>Midnight Circuit</h1>
+  <p>Neon Engine Music Player</p><!--Original: Neon Engine Music Player-->
+</div>
+
+<div class="upload">
+  <p style="margin:0; opacity:0.8;">Upload songs (saved permanently)</p>
+  <br>
+  <input type="file" id="fileInput" multiple accept="audio/*">
+  <br>
+  <button class="clear-btn" id="clearLibrary">🗑 Clear Library</button>
+</div>
+
+<ul id="songList"></ul>
+
+<div class="player">
+  <h3 id="title">No song selected</h3>
+
+  <audio id="audio"></audio>
+
+  <canvas id="visualizer"></canvas>
+
+  <div class="progressWrap">
+    <input type="range" id="progress" min="0" max="100" value="0">
+  </div>
+
+  <div class="timeRow">
+    <span id="curTime">0:00</span>
+    <span id="durTime">0:00</span>
+  </div>
+
+  <div class="controls">
+    <button id="prev">⏮</button>
+    <button id="play">▶</button>
+    <button id="next">⏭</button>
+  </div>
+
+  <div class="extra-controls">
+    <button id="shuffleBtn">🔀 Shuffle</button>
+    <button id="repeatBtn">🔁 Repeat: Off</button>
+  </div>
+
+  <input type="range" id="volume" min="0" max="1" step="0.01" value="1">
+</div>
+
+<div class="volumeHud">
+  <span id="volPercent">100%</span>
+  <input type="range" id="cornerVolume" min="0" max="1" step="0.01" value="1">
+</div>
+
+<div class="bottom">
+  <span id="status">Loading Library...</span>
+
+  <div class="bottomRight">
+    <span class="neonText">Ran by Midnight's Neon Engine</span><!--Original Neon Engine-->
+  </div>
+</div>
+
+<script>
+/* ================= DB ================= */
+const DB_NAME = "MidnightCircuitDB";
+const STORE = "songs";
+let db;
+
+/* ================= OPEN DB ================= */
+function openDB() {
+  return new Promise(resolve => {
+    const req = indexedDB.open(DB_NAME, 1);
+
+    req.onupgradeneeded = e => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(STORE)) {
+        db.createObjectStore(STORE, { keyPath: "id", autoIncrement: true });
+      }
+    };
+
+    req.onsuccess = () => resolve(req.result);
+  });
+}
+
+/* ================= STORAGE ================= */
+function addSong(name, blob) {
+  return new Promise(resolve => {
+    const tx = db.transaction(STORE, "readwrite");
+    tx.objectStore(STORE).add({ name, blob });
+    tx.oncomplete = resolve;
+  });
+}
+
+function getSongs() {
+  return new Promise(resolve => {
+    const tx = db.transaction(STORE, "readonly");
+    const req = tx.objectStore(STORE).getAll();
+    req.onsuccess = () => resolve(req.result);
+  });
+}
+
+function clearDB() {
+  return new Promise(resolve => {
+    const tx = db.transaction(STORE, "readwrite");
+    tx.objectStore(STORE).clear();
+    tx.oncomplete = resolve;
+  });
+}
+
+/* ================= APP ================= */
+let songs = [];
+let index = -1;
+
+const audio = document.getElementById("audio");
+const list = document.getElementById("songList");
+const title = document.getElementById("title");
+const status = document.getElementById("status");
+
+const progress = document.getElementById("progress");
+const curTimeEl = document.getElementById("curTime");
+const durTimeEl = document.getElementById("durTime");
+audio.addEventListener("loadedmetadata", () => {
+  durTimeEl.textContent = formatTime(audio.duration);
+  progress.value = 0;
+});
+
+/* ================= LOAD ================= */
+async function load() {
+  const data = await getSongs();
+
+  songs = data.map(s => ({
+    id: s.id,
+    name: s.name,
+    url: URL.createObjectURL(s.blob)
+  }));
+
+  status.textContent = songs.length
+    ? `Library Loaded (${songs.length} songs) 💾`
+    : "Library Empty ⚫";
+
+  render();
+}
+
+function formatTime(sec) {
+  if (!sec || isNaN(sec)) return "0:00";
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${s < 10 ? "0" : ""}${s}`;
+}
+
+let shuffle = false;
+let repeatMode = 0; // 0 off, 1 all, 2 one
+
+function getRandomIndex() {
+  if (songs.length <= 1) return index;
+  let newIndex;
+  do {
+    newIndex = Math.floor(Math.random() * songs.length);
+  } while (newIndex === index);
+  return newIndex;
+}
+
+/* ================= CONTROLS ================= */
+document.getElementById("play").onclick = () => {
+  if (!audio.src) return;
+
+  if (audio.paused) {
+    audio.play();
+    document.getElementById("play").textContent = "⏸";
+  } else {
+    audio.pause();
+    document.getElementById("play").textContent = "▶";
+  }
+};
+
+document.getElementById("next").onclick = () => {
+  if (!songs.length) return;
+
+  if (shuffle) {
+    return play(getRandomIndex());
+  }
+
+  if (index < songs.length - 1) {
+    play(index + 1);
+  } else {
+    if (repeatMode === 1) {
+      play(0);
+    }
+  }
+};
+
+document.getElementById("prev").onclick = () => {
+  if (!songs.length) return;
+
+  if (audio.currentTime > 3) {
+    audio.currentTime = 0;
+    return;
+  }
+
+  if (shuffle) {
+    return play(getRandomIndex());
+  }
+
+  if (index > 0) {
+    play(index - 1);
+  } else {
+    if (repeatMode === 1) {
+      play(songs.length - 1);
+    }
+  }
+};
+
+/* ================= SHUFFLE ================= */
+document.getElementById("shuffleBtn").onclick = () => {
+  shuffle = !shuffle;
+  document.getElementById("shuffleBtn")
+    .classList.toggle("toggle-on", shuffle);
+};
+
+/* ================= REPEAT ================= */
+document.getElementById("repeatBtn").onclick = () => {
+  repeatMode = (repeatMode + 1) % 3;
+
+  const btn = document.getElementById("repeatBtn");
+
+  if (repeatMode === 0) {
+    btn.textContent = "🔁 Repeat: Off";
+    btn.classList.remove("toggle-on");
+  }
+
+  if (repeatMode === 1) {
+    btn.textContent = "🔁 Repeat: All";
+    btn.classList.add("toggle-on");
+  }
+
+  if (repeatMode === 2) {
+    btn.textContent = "🔂 Repeat: One";
+    btn.classList.add("toggle-on");
+  }
+};
+
+/* ================= END OF SONG FIX ================= */
+audio.onended = () => {
+  if (!songs.length) return;
+
+  // Repeat ONE
+  if (repeatMode === 2) {
+    audio.currentTime = 0;
+    audio.play();
+    return;
+  }
+
+  // Next logic
+  if (shuffle) {
+    return play(getRandomIndex());
+  }
+
+  if (index < songs.length - 1) {
+    play(index + 1);
+  } else {
+    if (repeatMode === 1) {
+      play(0);
+    } else {
+      document.getElementById("play").textContent = "▶";
+    }
+  }
+};
+
+/* ================= RENDER ================= */
+function render() {
+  list.innerHTML = "";
+
+  songs.forEach((s, i) => {
+    const li = document.createElement("li");
+    li.textContent = s.name;
+
+    if (i === index) li.classList.add("active");
+
+    li.onclick = () => play(i);
+
+    list.appendChild(li);
+  });
+}
+
+/* ================= PLAY ================= */
+function play(i) {
+  index = i;
+  audio.src = songs[i].url;
+  audio.play();
+  updateProgressLive();
+  title.textContent = songs[i].name;
+  document.getElementById("play").textContent = "⏸";
+
+  // reset UI immediately
+  progress.value = 0;
+  curTimeEl.textContent = "0:00";
+  durTimeEl.textContent = "0:00";
+
+  render();
+}
+
+audio.addEventListener("timeupdate", () => {
+  if (!isFinite(audio.duration) || audio.duration === 0) return;
+
+  const percent = (audio.currentTime / audio.duration) * 100;
+  progress.value = percent;
+
+  curTimeEl.textContent = formatTime(audio.currentTime);
+  durTimeEl.textContent = formatTime(audio.duration);
+});
+
+progress.addEventListener("input", () => {
+  if (!isFinite(audio.duration)) return;
+
+  const time = (progress.value / 100) * audio.duration;
+  audio.currentTime = time;
+});
+
+/* ================= UPLOAD ================= */
+document.getElementById("fileInput").onchange = async e => {
+  for (let f of e.target.files) {
+    await addSong(f.name, f);
+  }
+  load();
+};
+
+/* ================= CLEAR ================= */
+document.getElementById("clearLibrary").onclick = async () => {
+  await clearDB();
+  songs = [];
+  index = -1;
+  list.innerHTML = "";
+  status.textContent = "Library Cleared 🗑";
+};
+
+/* ================= VOLUME ================= */
+const mainVolume = document.getElementById("volume");
+const cornerVolume = document.getElementById("cornerVolume");
+const volPercent = document.getElementById("volPercent");
+
+function updateVolume(val) {
+  audio.volume = val;
+
+  mainVolume.value = val;
+  cornerVolume.value = val;
+
+  volPercent.textContent = `${Math.round(val * 100)}%`;
+}
+
+mainVolume.oninput = (e) => updateVolume(e.target.value);
+cornerVolume.oninput = (e) => updateVolume(e.target.value);
+
+// default startup
+updateVolume(1);
+
+/* ================= VISUALIZER (TRUE 3D HORIZONTAL WAVE FIXED) ================= */
+const canvas = document.getElementById("visualizer");
+const ctx = canvas.getContext("2d");
+
+let actx, analyser, source, data, smooth = [];
+let t = 0;
+
+audio.onplay = () => {
+  if (!actx) {
+    actx = new AudioContext();
+    analyser = actx.createAnalyser();
+
+    source = actx.createMediaElementSource(audio);
+    source.connect(analyser);
+    analyser.connect(actx.destination);
+
+    analyser.fftSize = 256;
+    data = new Uint8Array(analyser.frequencyBinCount);
+    smooth = new Array(data.length).fill(0);
+  }
+
+  if (actx.state === "suspended") actx.resume();
+
+  draw();
+};
+
+function updateProgressLive() {
+  if (!audio.duration || !isFinite(audio.duration)) {
+    requestAnimationFrame(updateProgressLive);
+    return;
+  }
+
+  const percent = (audio.currentTime / audio.duration) * 100;
+  progress.value = percent;
+
+  curTimeEl.textContent = formatTime(audio.currentTime);
+  durTimeEl.textContent = formatTime(audio.duration);
+
+  requestAnimationFrame(updateProgressLive);
+}
+
+function draw() {
+  requestAnimationFrame(draw);
+
+  if (!analyser) return;
+
+  canvas.width = canvas.clientWidth;
+  canvas.height = canvas.clientHeight;
+
+  analyser.getByteFrequencyData(data);
+
+  for (let i = 0; i < data.length; i++) {
+    smooth[i] += (data[i] - smooth[i]) * 0.15;
+  }
+
+  ctx.fillStyle = "rgba(0,0,0,0.12)";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const mid = canvas.height / 2;
+  const step = canvas.width / smooth.length;
+
+  t += 0.02;
+
+  ctx.beginPath();
+
+  for (let i = 0; i < smooth.length; i++) {
+
+    const v = smooth[i] / 255;
+
+    const x = i * step;
+
+    const wave =
+      Math.sin(i * 0.12 + t) * 25 +
+      Math.cos(i * 0.05 + t) * 40;
+
+    const audioPush = v * 140;
+
+    const dist = Math.abs(i - smooth.length / 2) / smooth.length;
+    const depth = dist * dist * 120;
+
+    const y = mid + wave - audioPush + depth;
+
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+
+  ctx.strokeStyle = "red";
+  ctx.lineWidth = 3;
+  ctx.shadowBlur = 25;
+  ctx.shadowColor = "red";
+  ctx.stroke();
+}
+
+/* ================= INIT ================= */
+(async () => {
+  db = await openDB();
+  load();
+})();
+
+const bootScreen = document.getElementById("bootScreen");
+const bootProgress = document.getElementById("bootProgress");
+const bootLine = document.getElementById("bootLine");
+const bootFill = document.getElementById("bootFill");
+
+let boot = 0;
+
+const lines = [
+  "Initializing Neon Engine...",
+  "Loading audio core...",
+  "Syncing waveform renderer...",
+  "Mounting library system...",
+  "Preparing visualizer...",
+  "Calibrating bass response...",
+  "Starting Midnight Circuit..."
+];
+
+const bootInterval = setInterval(() => {
+  boot += 5;
+
+  bootProgress.textContent = boot + "%";
+  bootFill.style.width = boot + "%";
+
+  // change line based on progress
+  const index = Math.floor((boot / 100) * lines.length);
+  bootLine.textContent = lines[Math.min(index, lines.length - 1)];
+
+  if (boot >= 100) {
+    clearInterval(bootInterval);
+
+    setTimeout(() => {
+      bootScreen.style.opacity = "0";
+      bootScreen.style.transition = "0.8s";
+
+      setTimeout(() => {
+        bootScreen.style.display = "none";
+      }, 800);
+    }, 300);
+  }
+}, 120);
+</script>
+
+</body>
+</html>
